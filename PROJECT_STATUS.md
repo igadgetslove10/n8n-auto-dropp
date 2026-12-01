@@ -92,6 +92,14 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 | Copia del plan de energía | `backups\powerplan_equilibrado_post_20261121.pow` (8192 B, estado ya modificado) | 2026-11-21 |
 | n8n | Contenedor `Up`, `restart=unless-stopped` | 2026-11-21 |
 
+### Capacidades instaladas (2026-12-01)
+
+- **agent-browser 0.45.0** (Vercel Labs): npm global + Chrome for Testing 158.0.8127.91 + skill en `.claude/skills/agent-browser` (local, sin commitear). Verificado: `open` + `snapshot` + `screenshot` de example.com. El primer arranque dio timeout (os error 10060); el segundo intento funcionó. **No probado con TikTok.**
+- **yt-dlp 2026.11.23** (winget `yt-dlp.yt-dlp`). Verificado con un video corto de YouTube (usando `--js-runtimes node`; sin ese flag yt-dlp avisa de que falta un runtime JS para YouTube). **Descarga de TikTok sin probar: falta URL del usuario.**
+- **ffmpeg 9.1** (winget `Gyan.FFmpeg`, instalado hoy; antes no estaba). Verificado: extracción de 1 frame/s de un video sintético y merge de yt-dlp.
+- **Visión nativa de Claude Code:** verificada leyendo el screenshot de example.com desde archivo. No se probó pegar una imagen en el chat.
+- yt-dlp y ffmpeg están en el PATH de usuario: abrir una terminal nueva para usarlos.
+
 ## 6. Riesgos y problemas conocidos
 
 1. **n8n depende del inicio de sesión.** Docker Desktop arranca desde `HKCU\Run`; tras un reinicio (p. ej. Windows Update) n8n queda caído hasta que el usuario inicia sesión, aunque ngrok sí arranque. Alternativa futura: VPS.
@@ -198,3 +206,4 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - **n8n caído (hallazgo, no corregido).** A las 18:21 Docker Desktop no estaba corriendo: `docker ps` falla, `localhost:5678/healthz` no responde y el túnel público de ngrok devuelve 502 (el servicio `ngrok` sí está `RUNNING`). Docker respondió por última vez a las 09:47 del mismo día (`docker-desktop.exe.log`); la máquina lleva encendida desde 2026-11-27 09:31, así que no fue por un reinicio. Mientras siga así no se ejecutan `PR54fGQkhKgwaWZU` (webhook `orders/create`) ni `SqtTp6pHFD1uyopA` (renovación del token cada 20 h). No se arrancó Docker Desktop (requiere autorización). Detalle en `download/BLOCKED_ACTIONS.log`.
 - Dato para el riesgo 11: la clave `HKCU\...\CurrentVersion\Run` tiene la entrada `Docker Desktop` y `settings-store.json` sigue con `AutoStart=false`. Sigue sin verificarse cuál prevalece.
 - `DROPP_STRATEGIC_CONTEXT.md` no se actualizó en esta sesión: su §6 y su "Trial clock" aún describen las 4 discrepancias como abiertas.
+- **Instalación de capacidades para análisis de TikTok** (otra sesión de Claude Code, mismo día): agent-browser, yt-dlp y ffmpeg instalados; visión verificada. Detalle y límites en §5. `.gitignore` ampliado con `*.mp4`, `*.webm`, `*.png` y `test_video.*`. Pendiente: test de yt-dlp y agent-browser con una URL real de TikTok.

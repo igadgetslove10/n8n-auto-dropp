@@ -35,3 +35,9 @@ desktop.ini
 *.json.log
 download/*.json.log
 download/etapa4_cli_*.json.log
+
+# Media descargada / capturas (analisis de productos)
+*.mp4
+*.webm
+*.png
+test_video.*
