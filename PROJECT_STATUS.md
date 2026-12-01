@@ -45,7 +45,7 @@ flowchart LR
 | Docker Desktop | Backend WSL2 (distro `docker-desktop`). Sin `com.docker.service` | Clave `HKCU\...\Run` → **solo tras iniciar sesión de usuario** |
 | n8n | Imagen `n8nio/n8n`, contenedor `n8n`, volumen `n8n_data:/home/node/.n8n`, puerto `0.0.0.0:5678`, `WEBHOOK_URL=https://footing-cradling-human.ngrok-free.dev/` | `restart=unless-stopped` (depende de Docker Desktop) |
 | Supabase | Tabla `public.orders`, RLS activo, `service_role` con SELECT/INSERT/UPDATE/DELETE | Cloud |
-| Shopify | Tienda `fm4utx-r2`, moneda ARS. App Dev Dashboard **N8N-INTEGRATION** (grant `client_credentials`, token 24 h). Webhook id `2110917378284`, API `2026-10` | Cloud |
+| Shopify | Tienda `fm4utx-r2`, moneda **USD** (cambiada de ARS a USD el 2026-11-24). App Dev Dashboard **N8N-INTEGRATION** (grant `client_credentials`, token 24 h). Webhook id `2110917378284`, API `2026-10` | Cloud |
 
 **Energía (plan Equilibrado `381b4222-f694-41f0-9685-ff5bb260df2e`):**
 
@@ -100,19 +100,19 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 4. **Valor previo de LIDACTION desconocido** (se cambió antes de leerlo). El `.pow` guardado refleja el estado *posterior*; los valores previos del resto están en `backups\powerplan_valores_previos_20261121.txt`.
 5. **Secretos expuestos en el chat** de sesiones anteriores: authtoken ngrok, client secrets de las dos apps de Shopify, API key de n8n. **Pendiente rotarlos.**
 6. **Puerto 5678 publicado en `0.0.0.0`** (toda la red local).
-7. **`total_usd` guarda importes en ARS** (la tienda usa ARS). Falta conversión o renombrar columna.
+7. **`total_usd` guarda importes en ARS** (la tienda usa ARS). Falta conversión o renombrar columna. **RESUELTO 2026-11-24:** la tienda pasó a USD, así que la columna ya no guarda ARS. El cambio de moneda lo informó el usuario; no consta una verificación con pedido real posterior.
 8. **Insert sin upsert:** reintentos de Shopify pueden chocar con `shopify_order_id` único (fallo en vez de duplicado).
 9. **El servicio usa el exe de la ruta de winget**; un `winget upgrade` que cambie la ruta rompería el servicio.
 10. **`ngrok-service.log` sin rotación.**
 11. **`settings-store.json` de Docker dice `AutoStart=False`** pero existe la clave Run; no verificado cuál prevalece.
-12. **El repo no tiene `.gitignore`.**
+12. **El repo no tiene `.gitignore`.** **RESUELTO:** existe desde el commit `4f9386a` (cubre `backups/`, `.env`, `*.bak`, `*.pow`, `*.log`); verificado el 2026-12-01 con `git ls-files`.
 
 ## 7. Pendientes / próximos pasos
 
 - [ ] Rotar secretos expuestos (ngrok, Shopify ×2, n8n API key) y actualizar credenciales n8n.
 - [ ] Decidir sobre la dependencia de sesión (aceptar, auto-login, o migrar n8n a VPS).
-- [ ] Upsert en el workflow de pedidos y corregir moneda / `total_usd`.
-- [ ] Añadir `.gitignore` (backups, `.env`, `*.bak`, `*.pow`).
+- [ ] Upsert en el workflow de pedidos. (Lo de moneda / `total_usd` quedó resuelto el 2026-11-24 con el cambio a USD; ver §6, riesgo 7.)
+- [x] Añadir `.gitignore` (backups, `.env`, `*.bak`, `*.pow`). Existe desde el commit `4f9386a`; verificado el 2026-12-01 con `git ls-files`.
 - [ ] Limitar el puerto de n8n a `127.0.0.1:5678` (requiere recrear el contenedor; planificar con copia del volumen).
 - [x] Workflow `hNwyHv5LQAJ8GVNq`: cambiar modelo Gemini, cortar el flujo si no hay ideas, corregir el orden de `rejection_reason`, contar llamadas reales. Hecho el 2026-11-23 y verificado con la ejecución 28.
 - [x] Workflow `hNwyHv5LQAJ8GVNq`: Trends "not enough data" → `no_us_trend`; contador real; bucle de reintento y fallback Gemini; engine `aliexpress_search` y `clean()` sin `URL`. Hecho el 2026-11-23 (run 3 / verificación offline).
@@ -187,3 +187,14 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
   - Salad Spinner (8e44f84a...) → aliexpress.us/item/3256804517692811.html
 - `metadata.source_url_fixed = true` en las 3. El fix de `clean()` está verificado offline; falta validarlo en un run 4 real.
 - Run 2 (filas de la ejecución 28) sin tocar: `source_url` sigue null y no tienen el flag. La query original filtraba por la ventana 18:00–20:00, que habría marcado también estas filas, así que se cambió el filtro a `id`.
+
+### 2026-12-01
+- Añadido `DROPP_STRATEGIC_CONTEXT.md` (decisiones estratégicas, roadmap de 30 días y la regla expandida de §11: buscar solución en tools/repos/skills antes de construir).
+- Corrección de 4 discrepancias de documentación entre este archivo y `AGENTS.md`. Resultado: 3 resueltas, 1 pendiente.
+  - **Moneda (resuelta).** La tienda usa USD desde 2026-11-24 (antes ARS). §2 actualizado y riesgo 7 de §6 marcado como resuelto. Se basa en el cambio informado por el usuario; no consta un pedido real en USD que lo confirme.
+  - **`.gitignore` (resuelta).** Existe desde el commit `4f9386a`. Verificado con `git ls-files` y leyendo el archivo (cubre `backups/`, `.env`, `*.bak`, `*.pow`, `*.log`). Riesgo 12 de §6 y pendiente de §7 marcados como hechos.
+  - **Fechas y estado de `AGENTS.md` (resuelto).** Estado actual pasado a 2026-12-01: trial de AutoDS vence ~2026-12-23, promo de Shopify y PayPal conectado y activo (datos tomados de `DROPP_STRATEGIC_CONTEXT.md`).
+  - **Créditos SearchApi (PENDIENTE).** El número real no se pudo verificar porque n8n estaba caído (punto siguiente). Siguen vigentes los dos datos previos: 75 (2026-11-23, este archivo) y ~60 (2026-11-24, `AGENTS.md`). Para cerrarla: levantar n8n, ejecutar el workflow temporal `B4sFMVncptK3CbgL` (`/api/v1/me`, no consume créditos) y anotar el resultado aquí y en `AGENTS.md`.
+- **n8n caído (hallazgo, no corregido).** A las 18:21 Docker Desktop no estaba corriendo: `docker ps` falla, `localhost:5678/healthz` no responde y el túnel público de ngrok devuelve 502 (el servicio `ngrok` sí está `RUNNING`). Docker respondió por última vez a las 09:47 del mismo día (`docker-desktop.exe.log`); la máquina lleva encendida desde 2026-11-27 09:31, así que no fue por un reinicio. Mientras siga así no se ejecutan `PR54fGQkhKgwaWZU` (webhook `orders/create`) ni `SqtTp6pHFD1uyopA` (renovación del token cada 20 h). No se arrancó Docker Desktop (requiere autorización). Detalle en `download/BLOCKED_ACTIONS.log`.
+- Dato para el riesgo 11: la clave `HKCU\...\CurrentVersion\Run` tiene la entrada `Docker Desktop` y `settings-store.json` sigue con `AutoStart=false`. Sigue sin verificarse cuál prevalece.
+- `DROPP_STRATEGIC_CONTEXT.md` no se actualizó en esta sesión: su §6 y su "Trial clock" aún describen las 4 discrepancias como abiertas.
