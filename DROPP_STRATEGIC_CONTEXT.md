@@ -207,7 +207,7 @@ Z Code detectó 4 discrepancias entre PROJECT_STATUS.md y AGENTS.md. Resolución
 4. **No crear nodos Shopify ni AutoDS sin autorización** en los workflows.
 5. **No rotar secretos sin autorización** y sin backup previo.
 6. **GitHub es la fuente de verdad**. Cualquier AI que arranque sesión debe leer PROJECT_STATUS.md + AGENTS.md + este archivo primero.
-7. **Siempre buscar solución vía skills/plugins/tools** antes de decir "no se puede".
+7. **Siempre buscar solución vía skills/plugins/tools** antes de decir "no se puede" (orden detallado de búsqueda en §11).
 8. **No sobreingeniar.** Si 3 productos se manejan manualmente, no construir Listing Workflow todavía.
 9. **Cada agente se construye cuando el volumen de trabajo manual lo obligue**, no antes.
 10. **El AI es el builder, no el runner.** El runner es n8n. El AI deja de ser necesario cuando el workflow está construido.
@@ -243,7 +243,22 @@ Cuando cualquier AI (Claude, Z Code, Gemini, ChatGPT) arranque una sesión nueva
 
 Así todas las herramientas están al mismo nivel sin necesidad de reexplicar el proyecto.
 
+## 11. Regla expandida: siempre buscar solución vía tools/repos/skills
+
+Antes de construir cualquier cosa desde cero, seguir este orden:
+
+1. **¿Existe un MCP server?** Buscar en mcpservers.com, mcpmarket.com, o GitHub "MCP server for [herramienta]". Ej: "MCP server for n8n", "MCP server for Shopify". Si existe, instalarlo antes de construir integración custom.
+2. **¿Existe una skill de Claude Code / Z Code?** Buscar en github.com/skills, skillsdirectory.com, o GitHub "claude code skill [tarea]". Ej: "claude code skill tiktok", "claude code skill shopify".
+3. **¿Existe un workflow template de n8n?** Buscar en n8n.io/workflows antes de construir un workflow desde cero. Clonar y adaptar ahorra 80% del trabajo.
+4. **¿Existe un repo de GitHub que resuelva el problema?** Buscar en GitHub "topic:[área]". Ej: "topic:dropshipping-automation", "topic:shopify-api". Clonar, adaptar, no construir desde cero.
+5. **¿Existe una extensión de Chrome?** Para tareas de navegador (scraping, automation), buscar en Chrome Web Store antes de escribir código de automatización.
+6. **¿Existe una herramienta open-source equivalente a una paga?** Antes de pagar cualquier suscripción, buscar alternativa gratuita en: GitHub (awesome-lists), alternativeto.net, r/selfhosted (Reddit). Ej: Higgsfield ($25/mes) → MoneyPrinterTurbo ($0), ElevenLabs ($22/mes) → Voicebox ($0).
+7. **Clonar y adaptar vs construir desde cero.** Si un repo/workflow resuelve el 80% del problema, clonarlo y adaptar el 20% restante. No reinventar la rueda. Ahorra tokens, tiempo, y bugs.
+8. **Si nada existe, combinar skills existentes para construir la solución.** Ej: agent-browser + VLM + WebSearch = solución para identificar productos de TikTok desde un URL.
+
+**Regla de oro:** cada vez que aparezca una "piedra en el camino", el AI debe buscar en este orden antes de decir "no se puede" o "hay que construirlo desde cero". El usuario encontró muchas soluciones en TikTok (ej: Higgsfield → MoneyPrinterTurbo) y espera que el AI haga lo mismo de forma proactiva.
+
 ---
 
-*Última actualización: 2026-12-01 por Z.ai web chat (sesión web-12a6e453).*
+*Última actualización: 2026-12-01 por Z.ai web chat (sesión web-12a6e453). §11 añadida por Z Code desktop el 2026-12-01.*
 *Próxima actualización: cuando se complete el setup de semana 1 o haya cambios estratégicos.*
