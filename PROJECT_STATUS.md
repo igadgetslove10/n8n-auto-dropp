@@ -81,6 +81,14 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 | `hNwyHv5LQAJ8GVNq` | Research - Productos Ganadores (US/USD) | Inactivo | Form Trigger + Gemini 2.5-flash + SearchApi (HTTP Request directo) + Supabase. Pipeline determinista: 3 llamadas SearchApi por producto, máx 15 por run. profit_analysis con gross_margin, profit_before_ads, profit_after_ads. Sin nodos Shopify. Modelo `gemini-3.5-flash` desde 2026-11-23 (2.5-flash retirado). Corte antes de SearchApi si no hay ideas válidas (`gemini_ideas_failed`). AliExpress vía engine `aliexpress_search` (páginas `/item/`). Análisis Gemini en bucle con reintentos (20 s) y fallback de modelo. `dry_run` + `ideas_override` para previsualizar queries. Run 3 (ejec. 32): 3 discarded `no_us_trend`; créditos = `run_stats` (9). `source_url` corregido después del run, pendiente de verificar en un run 4 |
 | `B4sFMVncptK3CbgL` | TEMP - Verificaciones (modelos Gemini / creditos SearchApi) | Inactivo | Temporal: consulta `/api/v1/me` de SearchApi (créditos, gratis). No borrar sin autorización |
 
+### Herramientas de video (fuera de n8n, 2026-12-03)
+
+| Herramienta | Ubicación | Estado |
+|---|---|---|
+| MoneyPrinterTurbo 1.3.11 (commit `5c6f14f`) | `C:\Users\ceehv\Desktop\HERRAMIENTAS\MoneyPrinterTurbo` (fuera del repo) | Instalado, WebUI verificada (`/_stcore/health` 200 en `http://127.0.0.1:8501`). `config.toml` creado (ignorado por su git): `llm_provider=gemini`, `gemini_model_name=gemini-3.5-flash`, `video_source=pexels`, subtítulos Edge. **Faltan `gemini_api_key` y `pexels_api_keys`** (el usuario las carga en la WebUI). Arranque: `webui.bat` (usa `.venv` con Python 3.13). Aún no generó ningún video |
+| Skills de video (Claude Code) | `.agents/skills/` + symlinks en `.claude/skills/` (sin commitear, como `agent-browser`) | `melvynx/video-agent-skills` (15 skills) y `Vibha-Ramprakash/claude-video-effects` (`effects`, venv propio listo). `pireel/pireel` no es una skill (sin SKILL.md): no instalado |
+| `scripts/video/render_product_short.py` | Repo | Montaje 9:16 propio (Pillow + ffmpeg): Ken Burns, punch-in + shake en el hook, subtítulos palabra por palabra. Usado para `jar_opener_v1` |
+
 ## 5. Infraestructura verificada
 
 | Verificación | Resultado | Fecha |
@@ -113,6 +121,8 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 9. **El servicio usa el exe de la ruta de winget**; un `winget upgrade` que cambie la ruta rompería el servicio.
 10. **`ngrok-service.log` sin rotación.**
 11. **`settings-store.json` de Docker dice `AutoStart=False`** pero existe la clave Run; no verificado cuál prevalece.
+13. **Control de aplicaciones de Windows bloquea ejecutables nuevos** (os error 4551, 2026-12-03): el Python 3.11 que descarga `uv` y el exe de `agent-browser` (que funcionaba el 2026-12-01). No se desactivó. Detalle en `download/BLOCKED_ACTIONS.log`.
+14. **El producto "Jar Opener" de la investigación es en realidad un abridor de LATAS** (`aliexpress.us/item/3256807619118033.html`, título "Abridor de latas eléctrico automático de un solo toque"; las 5 imágenes muestran latas). El video v1 se adaptó a latas con OK del usuario. El nombre en Supabase y en los assets sigue diciendo "jar".
 12. **El repo no tiene `.gitignore`.** **RESUELTO:** existe desde el commit `4f9386a` (cubre `backups/`, `.env`, `*.bak`, `*.pow`, `*.log`); verificado el 2026-12-01 con `git ls-files`.
 
 ## 7. Pendientes / próximos pasos
@@ -207,3 +217,16 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - Dato para el riesgo 11: la clave `HKCU\...\CurrentVersion\Run` tiene la entrada `Docker Desktop` y `settings-store.json` sigue con `AutoStart=false`. Sigue sin verificarse cuál prevalece.
 - `DROPP_STRATEGIC_CONTEXT.md` no se actualizó en esta sesión: su §6 y su "Trial clock" aún describen las 4 discrepancias como abiertas.
 - **Instalación de capacidades para análisis de TikTok** (otra sesión de Claude Code, mismo día): agent-browser, yt-dlp y ffmpeg instalados; visión verificada. Detalle y límites en §5. `.gitignore` ampliado con `*.mp4`, `*.webm`, `*.png` y `test_video.*`. Pendiente: test de yt-dlp y agent-browser con una URL real de TikTok.
+
+### 2026-12-03
+- **MoneyPrinterTurbo instalado** en `C:\Users\ceehv\Desktop\HERRAMIENTAS\MoneyPrinterTurbo` (clon de `harry0703/MoneyPrinterTurbo`, v1.3.11, commit `5c6f14f`). Requisitos ya presentes: Python 3.13.14, Git 2.56.1, ffmpeg 9.1. `uv` 0.13.12 instalado con `pip install --user uv`.
+  - `uv sync --frozen` falló: Windows (Control de aplicaciones) bloqueó el Python 3.11 que descarga uv. Se usó el Python 3.13 existente (el proyecto pide >=3.11). Dependencias OK (imports de streamlit 1.66.1, moviepy, edge_tts verificados).
+  - `config.toml` desde `config.example.toml`: proveedor Gemini (`gemini-3.5-flash`, porque el default `gemini-3.1-pro-preview` no es free tier), Pexels, subtítulos Edge. `git check-ignore` confirma que está ignorado.
+  - API keys: `gemini_api_key` (nueva, NO la de `nHLUcrDMAuqcb3r6`) y `pexels_api_keys`, **pendientes**: el usuario las carga en la WebUI, no en el chat. Ningún video generado aún con MoneyPrinterTurbo.
+  - WebUI verificada: `http://127.0.0.1:8501/_stcore/health` → 200.
+- **Skills de video** instaladas con `npx skills add` en este repo (sin commitear): `melvynx/video-agent-skills` (15) y `Vibha-Ramprakash/claude-video-effects` (`effects`). `pireel/pireel` falla (`SKILLS_NO_VALID_SKILLS`: es una app, no una skill). Se leyeron antes de instalar. Las alertas de los escáneres (Snyk "CRITICAL" en `effects`) se revisaron: son publicidad en el README y pasos que instalan herramientas externas (p. ej. Treg en `publish`); no hay código malicioso.
+- **Primer video: `assets/videos/jar_opener_v1.mp4`** (no se versiona: `*.mp4` está en `.gitignore`). 1080×1920, H.264 30 fps + AAC, 21,1 s, 6,2 MB. Verificado con ffprobe y revisando cuadros extraídos.
+  - El enlace de AliExpress es un abridor de **latas** (ver §6, riesgo 14). El usuario eligió adaptar el guion a latas: "POV: your grandma can finally open cans alone again…". Sin precio ni "3 segundos" (no verificados).
+  - 5 imágenes de 1200×1200 sacadas de `imagePathList` de la página (curl), porque `agent-browser` quedó bloqueado por Windows. URLs en `scripts/video/jar_opener_v1/urls.txt`. Licencia de las imágenes del proveedor: sin verificar.
+  - Voz Edge TTS `en-US-AriaNeural` (+5 %), con tiempos por palabra. Montaje con `scripts/video/render_product_short.py`: zoom suave, punch-in + sacudida en el hook, subtítulos Anton con la palabra activa en amarillo, tarjeta final "LINK IN BIO", audio a -14 LUFS. Sello verde "ONE TOUCH" (efecto `reject-stamp` de la skill `effects`) en "press one button". Sin música (se recomienda sumar un sonido en tendencia desde TikTok).
+- Bloqueos registrados en `download/BLOCKED_ACTIONS.log`.
