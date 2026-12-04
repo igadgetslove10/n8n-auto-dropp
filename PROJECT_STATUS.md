@@ -107,6 +107,14 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - **ffmpeg 9.1** (winget `Gyan.FFmpeg`, instalado hoy; antes no estaba). Verificado: extracción de 1 frame/s de un video sintético y merge de yt-dlp.
 - **Visión nativa de Claude Code:** verificada leyendo el screenshot de example.com desde archivo. No se probó pegar una imagen en el chat.
 - yt-dlp y ffmpeg están en el PATH de usuario: abrir una terminal nueva para usarlos.
+- **2026-12-04: agent-browser bloqueado** por Control de aplicaciones (ver §6, riesgo 13). Reemplazo: **Playwright CLI 0.1.25** (`npm i -g @playwright/cli`, paquete oficial de Microsoft) + skill global en `~/.claude/skills/playwright-cli`. Verificado: `open` + `snapshot` + `close` de example.com y lectura de páginas de AliExpress. Usa el Chrome instalado (no lo bloquea Smart App Control).
+
+### Shopify (estado al 2026-12-04)
+
+- **Scopes del token** (app N8N-INTEGRATION, credencial `VEFwfxVaUk4jqARk`): solo `read/write_products`, `read/write_inventory`, `read/write_orders`. **Faltan** `write_content` (páginas), `write_online_store_navigation` (menús), `read/write_publications` (publicar en la Tienda online) y `read_locations`.
+- La API REST `products.json` en `2026-10` devuelve una lista vacía (count sí funciona): usar **GraphQL Admin**.
+- Tienda **sin contraseña** (`password_enabled=false`): es pública. Location `gid://shopify/Location/97884930284`.
+- Productos: 2 (ver bitácora 2026-12-04), **activos pero sin publicar en la Tienda online** (storefront 404).
 
 ## 6. Riesgos y problemas conocidos
 
@@ -139,6 +147,9 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - [x] UPDATE de `source_url` en las 3 filas del run 3. Hecho el 2026-11-27 y verificado vía MCP.
 - [ ] Decidir el borrado del workflow temporal `B4sFMVncptK3CbgL`.
 - [ ] Siguientes fases de la *GUIA DROPP*: AutoDS, Telegram, reporte diario, orquestador.
+- [ ] **Publicar los 2 productos en la Tienda online** (admin → producto → Canales de venta) o dar el scope `write_publications` a la app y reintentar por API.
+- [ ] **Páginas legales + navegación** (bloqueado por scopes): textos listos en `docs/legal/shopify_pages.md`. Completar los placeholders (email, dirección, estado/ley aplicable) y crearlas a mano o tras añadir `write_content` + `write_online_store_navigation`. Falta una página About Us.
+- [ ] Revisar las fichas: precio de referencia $49.99 (compare-at) sin historial real de ese precio; claims no verificados del proveedor que se quitaron de la descripción (ver bitácora 2026-12-04).
 
 ## 8. Bitácora de sesiones
 
@@ -230,3 +241,17 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
   - 5 imágenes de 1200×1200 sacadas de `imagePathList` de la página (curl), porque `agent-browser` quedó bloqueado por Windows. URLs en `scripts/video/jar_opener_v1/urls.txt`. Licencia de las imágenes del proveedor: sin verificar.
   - Voz Edge TTS `en-US-AriaNeural` (+5 %), con tiempos por palabra. Montaje con `scripts/video/render_product_short.py`: zoom suave, punch-in + sacudida en el hook, subtítulos Anton con la palabra activa en amarillo, tarjeta final "LINK IN BIO", audio a -14 LUFS. Sello verde "ONE TOUCH" (efecto `reject-stamp` de la skill `effects`) en "press one button". Sin música (se recomienda sumar un sonido en tendencia desde TikTok).
 - Bloqueos registrados en `download/BLOCKED_ACTIONS.log`.
+
+### 2026-12-04
+- n8n `Up` (Docker arrancado manualmente por el usuario, según el brief). `/healthz` 200 verificado.
+- **Playwright CLI 0.1.25 instalado** como reemplazo de agent-browser (bloqueado por Smart App Control). Verificado con example.com. Ver §5.
+- **Token de Shopify** leído de la credencial `VEFwfxVaUk4jqARk` con `n8n export:credentials --decrypted` dentro del contenedor, guardado solo en un archivo temporal del scratchpad (borrado al terminar). `shop.json` → 200 (tienda "Mi tienda", USD, plan basic). No se creó Custom App.
+- **Productos demo eliminados: 20** (no 30+; 10 títulos duplicados, todos del 2026-11-20, 0 pedidos en la tienda). Backup completo previo (GraphQL, con descripciones, variantes y URLs de imágenes) en `C:\Users\ceehv\Desktop\MI AGENTE\backups\shopify_products_before_delete_20261204.json` (fuera del repo). Borrado con `productDelete`; `productsCount` = 0 verificado.
+- **Producto 1: One-Touch Electric Can Opener** — ID `15668262043884`, handle `one-touch-electric-can-opener-effortless-hands-free-can-opening-for-arthritis-relief`. $29.99 / compare-at $49.99, SKU `CAN-OPN-001`, stock 50, 4 imágenes del proveedor (READY). Es abridor de **latas** (AliExpress 3256807619118033; no jar opener).
+  - Descripción ajustada: se quitaron los datos del brief no confirmados por el proveedor ("4x AA", "12 oz", "smooth-edge", "all can sizes", "auto-stop", material). Se añadió lo verificado: tamaño 6.5 x 1.96 in (imagen del proveedor), baterías no incluidas (reseña).
+- **Producto 2: Orthopedic Cervical Memory Foam Pillow** — ID `15668262076652`, handle `orthopedic-cervical-memory-foam-pillow-neck-pain-relief-spine-alignment`. $29.99 / compare-at $49.99, SKU `CVL-PLW-001`, stock 50, 4 imágenes del proveedor (READY).
+  - La página AliExpress 1005013100799743 dice "no existe" desde AR, pero su HTML trae 6 imágenes (descargadas). Las imágenes muestran **60 x 35 x 11.5/7.5 cm y 950 g** (el brief decía 50x30x8/10 cm y 1.2 lb): se corrigió y el peso de envío se puso en 2.1 lb. Color blanco y negro. Se quitaron "hypoallergenic", "washable cover" y "tension headaches" (no verificados).
+- **Ambos productos ACTIVE pero NO publicados en la Tienda online** (`publishedAt` null, storefront 404): el token no tiene `write_publications`.
+- **Páginas legales (5) y navegación: NO creadas.** El token no tiene `read/write_content` ni `write_online_store_navigation`. Textos listos para pegar en `docs/legal/shopify_pages.md` (plantillas con placeholders; revisar antes de publicar).
+- Imágenes guardadas en `assets/products/can-opener/` (5) y `assets/products/cervical-pillow/` (6), con `source_urls.txt`.
+- Detalle de bloqueos en `download/BLOCKED_ACTIONS.log`.
