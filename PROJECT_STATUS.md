@@ -111,10 +111,10 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 
 ### Shopify (estado al 2026-12-04)
 
-- **Scopes del token** (app N8N-INTEGRATION, credencial `VEFwfxVaUk4jqARk`): solo `read/write_products`, `read/write_inventory`, `read/write_orders`. **Faltan** `write_content` (páginas), `write_online_store_navigation` (menús), `read/write_publications` (publicar en la Tienda online) y `read_locations`.
+- **Scopes del token** (app N8N-INTEGRATION, credencial `VEFwfxVaUk4jqARk`), actualizados el 2026-12-04: `read/write_products`, `read/write_inventory`, `read/write_orders`, `read_locations`, `read/write_content`, `read/write_online_store_navigation`, `read/write_publications`.
 - La API REST `products.json` en `2026-10` devuelve una lista vacía (count sí funciona): usar **GraphQL Admin**.
 - Tienda **sin contraseña** (`password_enabled=false`): es pública. Location `gid://shopify/Location/97884930284`.
-- Productos: 2 (ver bitácora 2026-12-04), **activos pero sin publicar en la Tienda online** (storefront 404).
+- Productos: 2 (ver bitácora 2026-12-04), **publicados en la Tienda online** ($29.99 / compare-at $39.99). Páginas legales y menús creados (bitácora 2026-12-04 (3)).
 
 ## 6. Riesgos y problemas conocidos
 
@@ -147,8 +147,9 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - [x] UPDATE de `source_url` en las 3 filas del run 3. Hecho el 2026-11-27 y verificado vía MCP.
 - [ ] Decidir el borrado del workflow temporal `B4sFMVncptK3CbgL`.
 - [ ] Siguientes fases de la *GUIA DROPP*: AutoDS, Telegram, reporte diario, orquestador.
-- [ ] **Publicar los 2 productos en la Tienda online** (admin → producto → Canales de venta) o dar el scope `write_publications` a la app y reintentar por API.
-- [ ] **Páginas legales + navegación** (bloqueado por scopes): textos listos en `docs/legal/shopify_pages.md`. Completar los placeholders (email, dirección, estado/ley aplicable) y crearlas a mano o tras añadir `write_content` + `write_online_store_navigation`. Falta una página About Us.
+- [x] **Publicar los 2 productos en la Tienda online**: hecho el 2026-12-04 por API (verificado en navegador).
+- [x] **Páginas legales + navegación**: creadas el 2026-12-04 por API (verificado en navegador). Pendiente: revisar los textos (plantillas, no asesoría legal) y decidir si se añade "About Us" al menú (la página `about-us` del tema existe).
+- [ ] **Limpiar páginas viejas del tema** que duplican las nuevas: `contact`, `return-policy`, `terms-and-conditions`, `faqs`, `track-order` (no están en los menús).
 - [ ] Revisar las fichas: precio de referencia $49.99 (compare-at) sin historial real de ese precio; claims no verificados del proveedor que se quitaron de la descripción (ver bitácora 2026-12-04).
 
 ## 8. Bitácora de sesiones
@@ -262,3 +263,13 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - **Compare-at price cambiado de $49.99 a $39.99** en ambos productos (`productVariantsBulkUpdate`, respuesta verificada: price 29.99 / compareAtPrice 39.99).
 - Nuevo `scripts/shopify/finish_setup.py`: con los scopes nuevos publica los productos, crea o actualiza las 5 páginas desde `docs/legal/shopify_pages.md` y configura `main-menu` (Home, Shop, Contact) y `footer` (5 páginas). Valores por defecto: email = customer email de la tienda (`--email` para cambiarlo), dirección "Available upon request", ley de Argentina. `--dry-run` probado; las operaciones GraphQL se validaron contra el schema (solo ACCESS_DENIED).
 - Para destrabar: el usuario entra en dev.shopify.com → app N8N-INTEGRATION → nueva versión con los scopes `write_publications`, `write_content`, `write_online_store_navigation`, `read_locations` → release → aprobar en la tienda. Luego ejecutar el workflow `SqtTp6pHFD1uyopA` (renueva el token con los scopes nuevos) y `python scripts/shopify/finish_setup.py`.
+
+### 2026-12-04 (3)
+- El usuario añadió los scopes en dev.shopify.com. Verificados en el token: `write_publications`, `write_content`, `write_online_store_navigation`, `read_locations` (+ lecturas).
+- Túnel ngrok verificado: `https://footing-cradling-human.ngrok-free.dev` → `localhost:5678`, coincide con `WEBHOOK_URL` de n8n; responde HTTP 200 desde fuera.
+- `python scripts/shopify/finish_setup.py` ejecutado sin errores:
+  - **2 productos publicados** en la Tienda online (`publishablePublish`).
+  - **Páginas**: creadas `privacy-policy`, `terms-of-service`, `refund-policy`, `contact-us` (plantilla `contact`); `shipping-policy` ya existía y se **sobrescribió** con el texto nuevo. Email de soporte = customer email de la tienda, dirección "Available upon request", ley Argentina.
+  - **Menús**: `main-menu` = Home, Shop, Contact; `footer` = las 5 páginas.
+- Verificación: `curl` recibe 403 ("Verifying your connection", el anti-bot de Shopify), así que se comprobó con Playwright (navegador real): los 2 productos y las 5 páginas cargan, y el header y el footer muestran los menús nuevos. Precios confirmados: 29.99 / 39.99.
+- Quedan páginas viejas del tema (`contact`, `return-policy`, `terms-and-conditions`, `faqs`, `track-order`, `about-us`) fuera de los menús. El nombre público de la tienda sigue siendo "Mi tienda".
