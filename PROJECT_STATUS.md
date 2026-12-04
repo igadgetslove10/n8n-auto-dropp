@@ -255,3 +255,10 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - **Páginas legales (5) y navegación: NO creadas.** El token no tiene `read/write_content` ni `write_online_store_navigation`. Textos listos para pegar en `docs/legal/shopify_pages.md` (plantillas con placeholders; revisar antes de publicar).
 - Imágenes guardadas en `assets/products/can-opener/` (5) y `assets/products/cervical-pillow/` (6), con `source_urls.txt`.
 - Detalle de bloqueos en `download/BLOCKED_ACTIONS.log`.
+
+### 2026-12-04 (2)
+- **Scopes de la app N8N-INTEGRATION: NO actualizados (bloqueado).** No hay `shopify.app.toml` ni Shopify CLI en la máquina (la app es del Dev Dashboard web) y el Dev Dashboard pide login (verificado con Playwright). El token sigue con 6 scopes (`read/write_products`, `read/write_inventory`, `read/write_orders`), verificado de nuevo.
+- Por eso **siguen pendientes**: publicar los 2 productos en la Tienda online (404), las 5 páginas legales y los menús.
+- **Compare-at price cambiado de $49.99 a $39.99** en ambos productos (`productVariantsBulkUpdate`, respuesta verificada: price 29.99 / compareAtPrice 39.99).
+- Nuevo `scripts/shopify/finish_setup.py`: con los scopes nuevos publica los productos, crea o actualiza las 5 páginas desde `docs/legal/shopify_pages.md` y configura `main-menu` (Home, Shop, Contact) y `footer` (5 páginas). Valores por defecto: email = customer email de la tienda (`--email` para cambiarlo), dirección "Available upon request", ley de Argentina. `--dry-run` probado; las operaciones GraphQL se validaron contra el schema (solo ACCESS_DENIED).
+- Para destrabar: el usuario entra en dev.shopify.com → app N8N-INTEGRATION → nueva versión con los scopes `write_publications`, `write_content`, `write_online_store_navigation`, `read_locations` → release → aprobar en la tienda. Luego ejecutar el workflow `SqtTp6pHFD1uyopA` (renueva el token con los scopes nuevos) y `python scripts/shopify/finish_setup.py`.
