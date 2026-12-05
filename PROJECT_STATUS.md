@@ -109,7 +109,7 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - yt-dlp y ffmpeg están en el PATH de usuario: abrir una terminal nueva para usarlos.
 - **2026-12-04: agent-browser bloqueado** por Control de aplicaciones (ver §6, riesgo 13). Reemplazo: **Playwright CLI 0.1.25** (`npm i -g @playwright/cli`, paquete oficial de Microsoft) + skill global en `~/.claude/skills/playwright-cli`. Verificado: `open` + `snapshot` + `close` de example.com y lectura de páginas de AliExpress. Usa el Chrome instalado (no lo bloquea Smart App Control).
 
-### Shopify (estado al 2026-12-04)
+### Shopify (estado al 2026-12-04; lo actual en la bitácora 2026-12-05 (3))
 
 - **Scopes del token** (app N8N-INTEGRATION, credencial `VEFwfxVaUk4jqARk`), actualizados el 2026-12-04: `read/write_products`, `read/write_inventory`, `read/write_orders`, `read_locations`, `read/write_content`, `read/write_online_store_navigation`, `read/write_publications`.
 - La API REST `products.json` en `2026-10` devuelve una lista vacía (count sí funciona): usar **GraphQL Admin**.
@@ -311,3 +311,22 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
     - "graphify": `project-map-builder` (111) ya no está en su repo.
     - "memory session": `claude-mem@mem-search` necesita el worker de claude-mem; `claude-supermemory@super-search` necesita una cuenta de Supermemory; `sentimony@session-learnings` ya no está en su repo; `ecc@ck` agrega un hook SessionStart y `remember` y `skillopt-sleep` editan la memoria o el `CLAUDE.md`. Las tres últimas se solapan con la memoria automática de Claude Code y con la regla de este archivo, así que se dejan a decisión del usuario.
 - Bloqueos registrados en `download/BLOCKED_ACTIONS.log`.
+
+### 2026-12-05 (3) — Configuración completa de Shopify (tienda "Liftly")
+- **ngrok** verificado: servicio RUNNING, `/healthz` público 200, n8n local 200.
+- **Shopify CLI 5.2.1** instalado (`npm i -g @shopify/cli`). El login exige una terminal interactiva: se abrió una ventana cmd y el usuario aprobó en el navegador. La app N8N-INTEGRATION se vinculó con `shopify app config link --client-id=d71bbcb1d1e41c02196f12295741c1f8` en `C:/Users/ceehv/Desktop/HERRAMIENTAS/shopify-app/shopify.app.toml` (fuera del repo). El client_id está en la credencial n8n `OkSSpZySsG00UK0E`.
+- **33 scopes** en el TOML, con `shopify app deploy --allow-updates` → versión `n8n-integration-6` publicada. La tienda tiene que aprobarlos: se abrió `admin.shopify.com/store/fm4utx-r2/oauth/install?client_id=...` en Playwright (perfil persistente `HERRAMIENTAS/playwright-shopify-profile`, con login hecho por el usuario) y se hizo clic en "Actualizar". Token renovado con `SqtTp6pHFD1uyopA` → **37 scopes** (33 más las lecturas implícitas).
+  - `n8n execute` choca con el puerto 5679 del contenedor; usar `docker exec -e N8N_RUNNERS_BROKER_PORT=5699 -e N8N_PORT=5698 n8n n8n execute --id=...`.
+- **Nombre: "Liftly"**, cambiado con Playwright en Settings → General → Store details (la API no tiene mutación para esto). Verificado por API. Las páginas privacy-policy y terms-of-service decían "DROPP" y se pasaron a "Liftly".
+- **Markets:** el mercado US ya existía ("Estados Unidos", ACTIVE). Se renombró "United States" y se le fijó moneda base USD (`marketUpdate`). Argentina sin cambios. Sin catálogos: los productos de la Tienda online se venden en todos los mercados.
+- **Envíos:** zona "United States" (US, todas las provincias) con "Free Shipping" a $0 USD, 7–15 días hábiles, en el General profile (`deliveryProfileUpdate`). La zona AR "Domestic" sigue con 5555 ARS.
+- **Idioma por defecto del storefront: inglés** (antes español; cambiado con Playwright en Settings → Languages). `<html lang="en">` verificado.
+- **Tema** "Build Your Store Theme" (MAIN `190751146220`). **Backup:** duplicado sin publicar `191354405100` ("BACKUP 2026-12-05 before Liftly edits"). Cambios con `themeFilesUpsert`:
+  - Portada: hero "Everyday Solutions for Everyday Problems" / "Free shipping to US • 30-day returns" / "Shop Now" → `/collections/all-products`. Se quitó el slide 2 (parlante). Nueva sección featured-collection "Shop Our Products". Las franjas pasan a "FREE SHIPPING TO US / 30-DAY RETURNS / SECURE CHECKOUT" (antes "SITEWIDE SALE"). Beneficios reescritos ("Why Shop With Liftly"). **Ocultas** (no borradas): multirow y video del parlante, y testimonios inventados.
+  - Producto: **bloque `description` añadido**, así que el HTML de los productos ya se ve. Entrega estimada 7–15 días (antes 10–20). **Ocultos:** estrellas "4.8 (345 Reviews)" y reseñas "TechWorld Electronics" (falsas), emoji benefits, collapsibles, rich text y tabla comparativa de demo. **Bundles desactivados:** venía preseleccionado "Buy 4" y "Buy 2 −20 %" sin ningún descuento real en Shopify (el precio mostrado no coincidía con el cobrado). Ahora la cantidad arranca en 1.
+  - Colores: negro #1a1a1a, rojo #e74c3c, blanco #ffffff (color schemes 1–5 y colores legacy). Fuentes: Poppins 600 (títulos) e Inter 400 (texto). Verificado en el navegador.
+  - Footer: texto "About Us" reescrito para Liftly. Se quitaron los links sociales de placeholder ("x"). Menú footer sin duplicados: 5 páginas más "Your Privacy Choices" (se sacaron del menú, sin borrarlas, las Shop Policies duplicadas, Legal Notice y Contact Information).
+- **Colección "All Products"** (`all-products`) con los 2 productos, publicada en la Tienda online.
+- **"Link in bio" → "Order today"** en los 2 productos.
+- Verificado con Playwright: portada, los 2 productos (HTML visible y sin reseñas falsas) y footer.
+- **Pendiente (no se tocó):** la imagen del hero (`banner1.jpg`) sigue siendo una foto de electrónica de demo y el logo del header es el del tema de demo. Hace falta una imagen y un logo de Liftly. La sesión de admin queda guardada en `HERRAMIENTAS/playwright-shopify-profile` (borrar la carpeta para cerrarla).
