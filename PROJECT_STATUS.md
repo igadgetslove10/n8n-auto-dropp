@@ -116,6 +116,20 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - Tienda **sin contraseña** (`password_enabled=false`): es pública. Location `gid://shopify/Location/97884930284`.
 - Productos: 2 (ver bitácora 2026-12-04), **publicados en la Tienda online** ($29.99 / compare-at $39.99). Páginas legales y menús creados (bitácora 2026-12-04 (3)).
 
+### Skills y herramientas (al 2026-12-05)
+
+- **CLIs:** Playwright CLI 0.1.25, yt-dlp 2026.11.23, ffmpeg 9.1, skills CLI 1.10.1 (`npx skills`), Higgsfield CLI 1.2.2 (`higgsfield`/`hf`, npm global `@higgsfield/cli`), `@shopify/dev-mcp` 1.19.3 (npm global).
+- **Skills del proyecto (27)**, en `.agents/skills` y `.claude/skills` (sin commitear):
+  - Video (`Melvynx/video-agent-skills`, 15): broll, clips, codex-images, editing, insta-audit, outliers, pourquoi-acheter-editing-ia-pro, publish, short-editing, short-translate, steal, studio-script, studio-setup, vox, youtube-editing.
+  - `effects` (Vibha-Ramprakash/claude-video-effects).
+  - `agent-browser` (vercel-labs; el binario está bloqueado por Windows, ver riesgo 13).
+  - `find-skills` (vercel-labs/skills, 4,7M installs). Nueva el 2026-12-05.
+  - Higgsfield (`higgsfield-ai/skills`, 9): brandkit, faceless-video, generate, marketplace-cards, product-photoshoot, soul-id, video-explainer, websites, youtube-thumbnail. Nuevas el 2026-12-05.
+- **Skills globales:** `playwright-cli` (`~/.claude/skills`).
+- **Plugins de Claude Code:** `shopify-ai-toolkit@claude-plugins-official` 2.1.2 (activado, scope user; skills `shopify` y `ucp`, hooks PostToolUse y UserPromptSubmit). Desactivados: `caveman`, `n8n-mcp-skills`.
+- **MCPs (5, todos conectados)**, configurados en el proyecto `MI AGENTE` (scope local): `n8n-mcp`, `supabase` (read-only), `context7`, `shopify-dev-mcp` (`cmd /c shopify-dev-mcp`) y el conector de claude.ai Claude Docs.
+- **Higgsfield:** no tiene servidor MCP; la integración es el CLI más las skills. Login OAuth hecho y workspace "Private" seleccionado: plan **free**, **10 créditos**. **Pendiente de pago** (Plus, $25/mes según el brief; precio no verificado). **MAGI-2 NO es gratis:** `generate cost magi_2` estima 12,5 créditos por video de texto.
+
 ## 6. Riesgos y problemas conocidos
 
 1. **n8n depende del inicio de sesión.** Docker Desktop arranca desde `HKCU\Run`; tras un reinicio (p. ej. Windows Update) n8n queda caído hasta que el usuario inicia sesión, aunque ngrok sí arranque. Alternativa futura: VPS.
@@ -284,3 +298,16 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
   - **Las descripciones NO se ven en la tienda.** Verificado con Playwright: el texto nuevo solo aparece en el JSON-LD. La plantilla de producto del tema no tiene bloque "Descripción" y muestra texto de demo ("Packed with cutting-edge features…", "Why You'll Love It", "About Us"). Para arreglarlo: Online Store → Themes → Customize → plantilla Products → Default product → añadir el bloque "Description" y quitar o editar los bloques de demo. Por API haría falta el scope `write_themes`, que el token no tiene.
 - **Hero del tema "Play Your World": sin cambiar.** Mismo motivo (editor de temas o `write_themes`).
 - La CTA "Link in bio" del brief queda dentro de la página de producto; conviene cambiarla por algo como "Order today", porque ahí no tiene sentido.
+
+### 2026-12-05 (2)
+- **Instalación de herramientas.** Detalle en §5, "Skills y herramientas".
+  - Instalado: skill `find-skills`, plugin `shopify-ai-toolkit` (marketplace oficial), Higgsfield CLI 1.2.2 con login OAuth y 9 skills, y el MCP `shopify-dev-mcp`. Antes de instalar se leyeron el código y los scripts: el postinstall de Higgsfield baja `hf.exe` de los releases de GitHub y verifica el SHA-256. En las skills, el `curl | sh` solo corre si falta el CLI.
+  - `shopify-dev-mcp` daba timeout con `npx -y` (el paquete pesa 21 MB y npx lo reinstalaba en cada arranque, con errores EPERM al limpiar). Se resolvió con `npm i -g` y apuntando el MCP al binario global.
+  - **No instalado:** `khadinakbarlabs/shopify-app-builder` (3–6 installs, menos que el mínimo de 100).
+  - **Búsquedas de la Fase 5: 0 instaladas.** Motivos:
+    - `cheaper-inference/omniroute` (3 skills, ~1,6K installs): necesitan un servidor OmniRoute, que no está instalado.
+    - `winsorllc/upgraded-carnival@model-router` (101): es para el agente "pi", en un repo de poca confianza.
+    - "ponytail short code": ninguna llega a 100 installs.
+    - "graphify": `project-map-builder` (111) ya no está en su repo.
+    - "memory session": `claude-mem@mem-search` necesita el worker de claude-mem; `claude-supermemory@super-search` necesita una cuenta de Supermemory; `sentimony@session-learnings` ya no está en su repo; `ecc@ck` agrega un hook SessionStart y `remember` y `skillopt-sleep` editan la memoria o el `CLAUDE.md`. Las tres últimas se solapan con la memoria automática de Claude Code y con la regla de este archivo, así que se dejan a decisión del usuario.
+- Bloqueos registrados en `download/BLOCKED_ACTIONS.log`.
