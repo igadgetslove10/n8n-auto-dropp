@@ -330,3 +330,9 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - **"Link in bio" → "Order today"** en los 2 productos.
 - Verificado con Playwright: portada, los 2 productos (HTML visible y sin reseñas falsas) y footer.
 - **Pendiente (no se tocó):** la imagen del hero (`banner1.jpg`) sigue siendo una foto de electrónica de demo y el logo del header es el del tema de demo. Hace falta una imagen y un logo de Liftly. La sesión de admin queda guardada en `HERRAMIENTAS/playwright-shopify-profile` (borrar la carpeta para cerrarla).
+
+### 2026-12-10 — Imágenes del Can Opener para GeeLark
+- Las 5 imágenes de `assets/products/can-opener/` ya medían 1200x1200, pero eran borrosas y con artefactos JPEG (fotos de proveedor reescaladas).
+- Upscayl **no está instalado** (app de escritorio; App Control de Windows bloqueó antes otros .exe descargados). Fallback con Pillow: filtro mediana 3 → Lanczos a **2160x2160** → UnsharpMask (r=2, 80 %, t=3), JPEG q95. Salida en `assets/products/can-opener/upscaled/` (5 archivos). Verificado abriendo `01-in-use.jpg`: más limpia, sin detalle nuevo (no es un upscale por IA).
+- Elegidas para image-to-video en GeeLark: **primera** `upscaled/01-in-use.jpg` (producto sobre lata cerrada); **última** `upscaled/02-three-steps.jpg` (paso 3: tapa levantada junto a la lata abierta). Ninguna foto muestra exactamente "lata abierta con el producto al lado" como escena limpia; 02 es una infografía con texto.
+- Las imágenes no se commitearon (`assets/` sigue sin trackear).
