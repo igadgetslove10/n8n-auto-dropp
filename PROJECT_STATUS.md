@@ -361,3 +361,11 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - El usuario informó que rotó, pero la verificación (comparando solo si los valores son iguales, sin mostrarlos, contra el backup `n8n_full_20261218_1715`) da **todo igual que antes**: authtoken de ngrok (`ngrok.yml` sin cambios desde el 2026-11-21), client secret de Shopify en las 3 credenciales, API key de n8n (solo existe la key `n8n-mcp`; la usan la credencial `mgqDeGBdKxiQ5rXT` y el MCP).
 - Shopify todavía acepta el secret viejo (`client_credentials` → HTTP 200) y el túnel de ngrok funciona sin errores de autenticación: los secretos viejos siguen vigentes.
 - Pendiente: hacer la rotación según `download/SECURITY_AUDIT_REPORT.md` §2 y volver a verificar.
+
+### 2026-12-18 (3) — Fase 3: protección de webhooks
+- Rotación otra vez verificada: **incompleta**. Solo cambió `OkSSpZySsG00UK0E` y Shopify rechaza el valor nuevo (HTTP 400); el viejo sigue aceptado (200). Sin corregir, la renovación del token fallará en la próxima ejecución (unas 20 h después de la ejecución 57).
+- **ngrok:** `ngrok.yml` migrado a `endpoints:` con traffic policy (403 salvo `/webhook/*` y `/healthz`). Validado con `ngrok config check`. Backup `MI AGENTE/backups/ngrok.yml.pre-fase3_20261218_1752.bak`. **Pendiente: `Restart-Service ngrok` como admin** y verificar.
+- **HMAC:** el Shopify Trigger ya lo valida (código de n8n 2.46.6 revisado). POST con firma falsa y sin cabeceras → 0 ejecuciones (n8n responde 200). No se agregó nodo Code.
+- **Supabase:** el dominio de `hbvrclclsegzccetcdxl` no resuelve (probablemente pausado). Los pedidos no se guardan. Upsert/UNIQUE bloqueados hasta reactivarlo.
+- **Nuevo workflow** `OM7SdBV7WivIZACk` "Error Alert → Telegram" (inactivo; falta credencial Telegram y Chat ID).
+- Detalle en `download/SECURITY_AUDIT_REPORT.md` §6.

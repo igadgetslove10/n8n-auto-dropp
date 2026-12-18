@@ -152,3 +152,18 @@ Ubicación: `C:\Users\ceehv\Desktop\MI AGENTE\backups\n8n_full_20261218_1715\` (
 6. **Idempotencia:** upsert por `shopify_order_id` en el workflow de pedidos (riesgo 8), para que los reintentos de Shopify no fallen.
 
 Cada paso cambia la infraestructura en producción: se ejecuta solo con tu OK, con backup previo y con una prueba real de pedido.
+
+## 6. Fase 3 — Ejecución (2026-12-18)
+
+Rotación al empezar la Fase 3: **incompleta**. Solo cambió `OkSSpZySsG00UK0E`, y Shopify **rechaza** ese valor nuevo (`client_credentials` → HTTP 400) y sigue aceptando el viejo (HTTP 200). `VEFwfxVaUk4jqARk`, `BoXv1zjfyz0fs8Yq`, la API key de n8n y el authtoken de ngrok siguen con los valores viejos. Consecuencia: la próxima renovación de token (unas 20 h después de la ejecución 57) va a fallar.
+
+| Tarea | Estado | Detalle |
+|---|---|---|
+| 1. ngrok solo `/webhook/*` | Config instalada, **falta reiniciar el servicio (admin)** | `ngrok.yml` migrado de `tunnels:` (obsoleto) a `endpoints:` con traffic policy: si la ruta no empieza por `/webhook/` y no es `/healthz` → 403. `ngrok config check` OK. Backup: `MI AGENTE\backups\ngrok.yml.pre-fase3_20261218_1752.bak` |
+| 2. HMAC Shopify | **Ya existe de forma nativa**; no se agregó nodo Code | El Shopify Trigger (n8n 2.46.6) calcula HMAC-SHA256 del raw body con `appSecretKey` y descarta la petición si no coincide o si faltan las cabeceras. Probado: POST con firma falsa y POST sin cabeceras → 0 ejecuciones. n8n responde 200 (no 401) |
+| 3. Idempotencia | **Bloqueada** | El dominio del proyecto Supabase `hbvrclclsegzccetcdxl` no resuelve en DNS (probablemente pausado). Los pedidos no se están guardando |
+| 4. Error → Telegram | Creado `OM7SdBV7WivIZACk` (inactivo) | Falta credencial Telegram + Chat ID. Después: poner este workflow como *Error Workflow* en los workflows activos |
+
+Por qué no el nodo Code del pedido original: después del Shopify Trigger no llega el raw body (solo el JSON ya parseado), así que no se puede recalcular el HMAC; la respuesta HTTP ya la dio el trigger, así que tampoco puede devolver 401; y obligaría a escribir el secret dentro del nodo. Devolver 200 a peticiones falsas es lo habitual: no le da información al atacante. Un 401 real exige reemplazar el Shopify Trigger por Webhook + verificación + Respond to Webhook y registrar el webhook a mano en Shopify.
+
+Upsert (cuando Supabase vuelva): el nodo Supabase de n8n no tiene operación upsert. Plan: `ALTER TABLE public.orders ADD CONSTRAINT uq_shopify_order_id UNIQUE (shopify_order_id);` (en el SQL editor; el MCP es de solo lectura) y reemplazar el nodo por HTTP Request a `POST /rest/v1/orders?on_conflict=shopify_order_id` con `Prefer: resolution=merge-duplicates`, usando la credencial `4OmNCiAwiUfzgR8m`.
