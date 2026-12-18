@@ -355,3 +355,9 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - **Backup:** `MI AGENTE/backups/n8n_full_20261218_1715/` (workflows 7, SQLite con `VACUUM INTO` e `integrity_check` ok, credenciales cifradas, encryption key de `/home/node/.n8n/config`, `docker inspect` + `docker_run_n8n.sh`). Verificado: todos los archivos > 0 y la key descifra 7/7 credenciales. No hay docker-compose.
 - Nuevo `scripts/security/backup-n8n.sh` (probado, exit 0).
 - Pendiente: el usuario rota los secretos; después, verificación y Fase 3.
+
+### 2026-12-18 (2) — Verificación de la rotación: NO aplicada
+- Branch `security/audit` subida a GitHub con OK del usuario.
+- El usuario informó que rotó, pero la verificación (comparando solo si los valores son iguales, sin mostrarlos, contra el backup `n8n_full_20261218_1715`) da **todo igual que antes**: authtoken de ngrok (`ngrok.yml` sin cambios desde el 2026-11-21), client secret de Shopify en las 3 credenciales, API key de n8n (solo existe la key `n8n-mcp`; la usan la credencial `mgqDeGBdKxiQ5rXT` y el MCP).
+- Shopify todavía acepta el secret viejo (`client_credentials` → HTTP 200) y el túnel de ngrok funciona sin errores de autenticación: los secretos viejos siguen vigentes.
+- Pendiente: hacer la rotación según `download/SECURITY_AUDIT_REPORT.md` §2 y volver a verificar.
