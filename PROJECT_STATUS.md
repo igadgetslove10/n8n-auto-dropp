@@ -63,6 +63,7 @@ flowchart LR
 | `VEFwfxVaUk4jqARk` | Shopify Access Token API | Shopify Trigger y API. El `accessToken` se rota automáticamente cada 20 h |
 | `OkSSpZySsG00UK0E` | Shopify App Client Credentials | Custom auth para pedir el token (client_credentials), dominio permitido `fm4utx-r2.myshopify.com` |
 | `mgqDeGBdKxiQ5rXT` | n8n API (renovar token Shopify) | API pública de n8n (`http://localhost:5678/api/v1`) para actualizar la credencial anterior |
+| `BoXv1zjfyz0fs8Yq` | Shopify account (OAuth2) | Sin uso en workflows. Guarda el mismo client_id/client secret que `OkSSpZySsG00UK0E` (descubierta en la auditoría 2026-12-18) |
 | `4OmNCiAwiUfzgR8m` | Supabase | Insert en `orders` |
 | `nHLUcrDMAuqcb3r6` | Gemini | Borradores de agentes IA |
 | `dzAaaZNv4JxuQNpM` | SearchApi | Borradores de agentes IA |
@@ -136,7 +137,7 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 2. **En batería, cerrar la tapa suspende** el equipo y corta el servicio.
 3. **Sobrecalentamiento** con la tapa cerrada (Nitro AN515-55). Usar superficie dura y vigilar temperaturas.
 4. **Valor previo de LIDACTION desconocido** (se cambió antes de leerlo). El `.pow` guardado refleja el estado *posterior*; los valores previos del resto están en `backups\powerplan_valores_previos_20261121.txt`.
-5. **Secretos expuestos en el chat** de sesiones anteriores: authtoken ngrok, client secrets de las dos apps de Shopify, API key de n8n. **Pendiente rotarlos.**
+5. **Secretos expuestos en el chat** de sesiones anteriores: authtoken ngrok, client secrets de las dos apps de Shopify, API key de n8n. **Pendiente rotarlos.** **Auditoría 2026-12-18:** es UN solo client secret de Shopify (app N8N-INTEGRATION), guardado en 3 credenciales (`OkSSpZySsG00UK0E`, `VEFwfxVaUk4jqARk` campo APP Secret Key, `BoXv1zjfyz0fs8Yq`). Git limpio. Instrucciones de rotación en `download/SECURITY_AUDIT_REPORT.md`.
 6. **Puerto 5678 publicado en `0.0.0.0`** (toda la red local).
 7. **`total_usd` guarda importes en ARS** (la tienda usa ARS). Falta conversión o renombrar columna. **RESUELTO 2026-11-24:** la tienda pasó a USD, así que la columna ya no guarda ARS. El cambio de moneda lo informó el usuario; no consta una verificación con pedido real posterior.
 8. **Insert sin upsert:** reintentos de Shopify pueden chocar con `shopify_order_id` único (fallo en vez de duplicado).
@@ -145,11 +146,14 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 11. **`settings-store.json` de Docker dice `AutoStart=False`** pero existe la clave Run; no verificado cuál prevalece.
 13. **Control de aplicaciones de Windows bloquea ejecutables nuevos** (os error 4551, 2026-12-03): el Python 3.11 que descarga `uv` y el exe de `agent-browser` (que funcionaba el 2026-12-01). No se desactivó. Detalle en `download/BLOCKED_ACTIONS.log`.
 14. **El producto "Jar Opener" de la investigación es en realidad un abridor de LATAS** (`aliexpress.us/item/3256807619118033.html`, título "Abridor de latas eléctrico automático de un solo toque"; las 5 imágenes muestran latas). El video v1 se adaptó a latas con OK del usuario. El nombre en Supabase y en los assets sigue diciendo "jar".
+15. **El editor de n8n y la API pública `/api/v1` son accesibles desde internet** por el túnel ngrok (verificado 2026-12-18: `/signin` 200, `/api/v1/workflows` 401 sin key). Con la API key expuesta en el chat, n8n es controlable desde fuera hasta rotarla. Fase 3: allowlist de ngrok solo para `/webhook/*`.
 12. **El repo no tiene `.gitignore`.** **RESUELTO:** existe desde el commit `4f9386a` (cubre `backups/`, `.env`, `*.bak`, `*.pow`, `*.log`); verificado el 2026-12-01 con `git ls-files`.
 
 ## 7. Pendientes / próximos pasos
 
-- [ ] Rotar secretos expuestos (ngrok, Shopify ×2, n8n API key) y actualizar credenciales n8n.
+- [ ] Rotar secretos expuestos (ngrok, Shopify ×2, n8n API key) y actualizar credenciales n8n. Pasos en `download/SECURITY_AUDIT_REPORT.md` §2; orden: n8n API key → Shopify (3 credenciales) → ngrok.
+- [ ] Fase 3 (después de rotar): allowlist de ngrok solo para `/webhook/*`, puerto 127.0.0.1, prueba de HMAC. Plan en el reporte §5.
+- [ ] Backup nuevo tras rotar (`scripts/security/backup-n8n.sh`) y copia cifrada fuera del notebook.
 - [ ] Decidir sobre la dependencia de sesión (aceptar, auto-login, o migrar n8n a VPS).
 - [ ] Upsert en el workflow de pedidos. (Lo de moneda / `total_usd` quedó resuelto el 2026-11-24 con el cambio a USD; ver §6, riesgo 7.)
 - [x] Añadir `.gitignore` (backups, `.env`, `*.bak`, `*.pow`). Existe desde el commit `4f9386a`; verificado el 2026-12-01 con `git ls-files`.
@@ -341,3 +345,13 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - **Chrome DevTools MCP** 1.16.0 añadido en scope local de MI AGENTE con `--autoConnect` (usa el Chrome real; requiere tildar `chrome://inspect/#remote-debugging`). `claude mcp list`: ✔ Connected.
 - **Browser Use**: skill `browser-use` (solo esa, de 6 del repo; las otras son Cloud pago/x402) en `MI AGENTE/.claude/skills/`. CLI `browser-use` 1.0.12 en venv `HERRAMIENTAS/browser-use-venv` (no está en PATH). App Control no lo bloqueó. Verificado conectando al Chrome del usuario.
 - Extraído el candidato `3444ac7b2cf7fff3539782cc` de cursodropshippinggratis.com (sesión AutoDS del usuario): **Protector facial desechable** (visera para ducha con extensiones de pestañas). Precio sugerido $25.95; competencia $19.99–$29.95 (media $26.47); coste+envío $4.74 (10pcs) / $8.14 (100pcs); nota 64. El sitio **no trae hooks ni ideas de video escritos**: se generan en Orgánico/Meta Ads con un asistente (Claude Pro + Higgsfield). Inconsistencia del sitio: el análisis dice coste $4.90 y margen $21.05; el calculador usa $8.14 y $17.81.
+
+### 2026-12-18 — Auditoría de seguridad (Fase 1) y backup completo de n8n (Fase 2)
+- Branch `security/audit`. Reporte: `download/SECURITY_AUDIT_REPORT.md`. No se modificó ni borró ninguna credencial ni workflow.
+- **Git:** `git log --all -p` (18 commits) sin secretos. No hace falta `filter-repo`. Único secreto en archivos locales: `MI AGENTE/backups/ngrok.yml.20261121_121634.bak` (token viejo de ngrok).
+- **Credenciales:** 7 en n8n (había 6 en §3; se añadió `BoXv1zjfyz0fs8Yq`). El client secret de Shopify está repetido en 3. La API key de n8n (label `n8n-mcp`) es la misma en el MCP y en `mgqDeGBdKxiQ5rXT`. El MCP de Supabase usa PAT `sbp_` + `--read-only` (no `service_role`); `service_role` está solo en n8n y es una secret key nueva `sb_secret_`.
+- **Riesgo nuevo 15:** el editor y la API de n8n se ven desde internet por ngrok.
+- Docker Desktop estaba apagado al empezar (n8n caído). Se arrancó; la renovación del token Shopify corrió al iniciar (ejecución 57, success).
+- **Backup:** `MI AGENTE/backups/n8n_full_20261218_1715/` (workflows 7, SQLite con `VACUUM INTO` e `integrity_check` ok, credenciales cifradas, encryption key de `/home/node/.n8n/config`, `docker inspect` + `docker_run_n8n.sh`). Verificado: todos los archivos > 0 y la key descifra 7/7 credenciales. No hay docker-compose.
+- Nuevo `scripts/security/backup-n8n.sh` (probado, exit 0).
+- Pendiente: el usuario rota los secretos; después, verificación y Fase 3.
