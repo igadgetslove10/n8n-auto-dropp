@@ -377,3 +377,9 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - Verificado sin escribir datos: GET con la credencial → 200; POST upsert sin `shopify_order_id` → 400 `23502` (la URL, la auth y `on_conflict` son aceptados). `n8n_validate_workflow`: 0 errores.
 - **Renovación del token Shopify FALLÓ** (ejecución 58, 2026-12-19 12:48 UTC): `OkSSpZySsG00UK0E` sigue con el secret que Shopify rechaza. El token vence alrededor de las 20:15 UTC del 2026-12-19.
 - Pendiente: publicar el workflow y probar con un pedido real; corregir `OkSSpZySsG00UK0E`.
+
+### 2026-12-19 (2) — Credencial Shopify restaurada y token renovado
+- Con autorización del usuario: `OkSSpZySsG00UK0E` restaurada al client secret anterior (descifrado del backup `n8n_full_20261218_1715`) vía PATCH parcial `/api/v1/credentials` → 200. Se mantuvieron `allowedDomains` y `allowedHttpRequestDomains`. Backup previo: `n8n_full_20261219_1404`.
+- Renovación `SqtTp6pHFD1uyopA` ejecutada a mano (`n8n execute`) → `success` (2026-12-19 17:05 UTC); la huella del access token cambió.
+- Verificado: GraphQL Admin `2026-10` con el token nuevo → 200, tienda "Liftly" (`fm4utx-r2`), 2 productos.
+- La rotación del client secret de Shopify sigue **pendiente**: el valor que se intentó cargar el 2026-12-18 no era válido. Para rotar hay que actualizar las 3 credenciales (`OkSS`, `VEFw` APP Secret Key, `BoXv`) y probar.
