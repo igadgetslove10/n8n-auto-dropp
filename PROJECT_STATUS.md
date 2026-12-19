@@ -383,3 +383,8 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - Renovación `SqtTp6pHFD1uyopA` ejecutada a mano (`n8n execute`) → `success` (2026-12-19 17:05 UTC); la huella del access token cambió.
 - Verificado: GraphQL Admin `2026-10` con el token nuevo → 200, tienda "Liftly" (`fm4utx-r2`), 2 productos.
 - La rotación del client secret de Shopify sigue **pendiente**: el valor que se intentó cargar el 2026-12-18 no era válido. Para rotar hay que actualizar las 3 credenciales (`OkSS`, `VEFw` APP Secret Key, `BoXv`) y probar.
+
+### 2026-12-19 (3) — Workflow de pedidos publicado
+- `PR54fGQkhKgwaWZU` publicado con OK del usuario (activeVersionId `85a79ad8-63c1-4fda-9228-802e45a776c3`): Shopify Trigger → "Upsert pedido en Supabase" (HTTP Request, `on_conflict=shopify_order_id`, merge-duplicates). Verificado con `n8n_get_workflow` en modo `active`.
+- La suscripción de Shopify sigue igual: `WebhookSubscription/2110917378284`, `ORDERS_CREATE` → `https://footing-cradling-human.ngrok-free.dev/webhook/b7e2d4a1-9c3f-4a6e-8d21-5f0c7a9e3b42/webhook` (ruta permitida por la nueva política de ngrok).
+- Pendiente: pedido de prueba real para verificar el insert de punta a punta.
