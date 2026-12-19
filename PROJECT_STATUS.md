@@ -369,3 +369,11 @@ Otros secretos fuera de n8n: authtoken de ngrok (en `ngrok.yml`, perfil del usua
 - **Supabase:** el dominio de `hbvrclclsegzccetcdxl` no resuelve (probablemente pausado). Los pedidos no se guardan. Upsert/UNIQUE bloqueados hasta reactivarlo.
 - **Nuevo workflow** `OM7SdBV7WivIZACk` "Error Alert → Telegram" (inactivo; falta credencial Telegram y Chat ID).
 - Detalle en `download/SECURITY_AUDIT_REPORT.md` §6.
+
+### 2026-12-19 — Pedidos: upsert por HTTP Request (borrador, sin publicar)
+- Supabase volvió a responder (`hbvrclclsegzccetcdxl`). La URL que pasó el usuario (`hbvrclsczgezzcctcdxi`) no existe: es un error de tipeo. La tabla es `orders`, no `pedidos`.
+- `orders.shopify_order_id` ya tiene UNIQUE, dos veces (`orders_shopify_order_id_key` y `unique_shopify_order_id`, redundante). No hizo falta `ALTER TABLE`.
+- Workflow `PR54fGQkhKgwaWZU` (**borrador**; producción sigue con la versión publicada anterior): el HTTP Request que había agregado el usuario (URL inválida entre corchetes, clave publishable escrita en el nodo, body de prueba, insert duplicado) se reemplazó por **"Upsert pedido en Supabase"**: POST `/rest/v1/orders?on_conflict=shopify_order_id`, `Prefer: resolution=merge-duplicates,return=minimal`, credencial `4OmNCiAwiUfzgR8m`, 3 reintentos. Se mapean 13 columnas, incluidas `customer_name`, `ship_country`, `subtotal_usd`, `shipping_usd`, `fulfillment_status` y `raw` (payload completo). Se quitó el nodo Supabase "Insertar pedido en Supabase" (copia en el backup `n8n_full_20261218_1715`).
+- Verificado sin escribir datos: GET con la credencial → 200; POST upsert sin `shopify_order_id` → 400 `23502` (la URL, la auth y `on_conflict` son aceptados). `n8n_validate_workflow`: 0 errores.
+- **Renovación del token Shopify FALLÓ** (ejecución 58, 2026-12-19 12:48 UTC): `OkSSpZySsG00UK0E` sigue con el secret que Shopify rechaza. El token vence alrededor de las 20:15 UTC del 2026-12-19.
+- Pendiente: publicar el workflow y probar con un pedido real; corregir `OkSSpZySsG00UK0E`.
